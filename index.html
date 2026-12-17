@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eldar Blazh - Obstacle-Avoiding Car</title>
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#16201a;--soft:#5a665f;--line:#e3e8e5;--card:#f5f8f6;--acc:#1f8a4c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 20px;padding-block:18px}
+header b{font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+nav a{color:var(--soft);text-decoration:none;padding:6px 0}
+nav a:hover{color:var(--ink)}
+a{color:var(--acc)}
+h1{font-size:36px;line-height:1.15;margin:44px 0 8px}
+.meta{color:var(--soft);margin:0 0 26px}
+h2{font-size:24px;line-height:1.25;margin:52px 0 12px}
+p{margin:0 0 14px}
+ul{margin:0 0 14px;padding-left:1.2em}
+li{margin:5px 0}
+img,video{display:block;max-width:100%;border-radius:10px}
+video{width:100%;background:#000}
+.cap{font-size:14px;color:var(--soft);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:8px 0 4px}
+.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--card)}
+.grid.fit img{object-fit:contain;padding:10px}
+figure{margin:0}
+.diagram{background:var(--card);border-radius:10px;padding:12px;margin:8px 0}
+.diagram svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:8px 0 14px}
+td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:14px}
+.box{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;background:var(--card);border-radius:10px;padding:16px 18px;margin-bottom:12px}
+.btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px}
+footer{border-top:1px solid var(--line);margin-top:60px;color:var(--soft);font-size:14px}
+footer .wrap{padding-block:20px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>Eldar Blazh</b>
+<nav><a href="#video">Video</a><a href="#how">How it works</a><a href="#wiring">Wiring</a><a href="#build">Build</a><a href="#files">Report and code</a></nav></div></header>
+
+<main class="wrap">
+<h1>Autonomous Obstacle-Avoiding Robot Car</h1>
+<p class="meta">EE110 Circuit Analysis I - Fall 2026 - Professor Vincent - Individual project</p>
+
+<section id="video">
+<video controls preload="metadata" poster="driving.jpg" src="video.mp4"></video>
+<p class="cap">STEM Expo video (2 min 17 s). <a href="https://youtu.be/2sQIV827_rA" target="_blank">Watch on YouTube</a></p>
+</section>
+
+<h2>Overview</h2>
+<p>I built a small robot car that drives by itself and goes around obstacles, with no remote control. An ultrasonic sensor sits on a servo, like a head that can look left and right. When something is closer than 25 cm, the car stops, looks left and right, and turns to the side with more room.</p>
+<p>The car is controlled by an Arduino Uno with an L293D motor shield that runs the two motors. I designed the body myself in OpenSCAD and 3D-printed it, so the wires are hidden inside. Most of my work was the programming. I also did the 3D design, put all the electronics together (which I had never done before), and tested everything.</p>
+
+<div class="grid">
+ <figure><img src="driving.jpg" alt="The car driving on a wooden floor"><figcaption class="cap">Driving on its own</figcaption></figure>
+ <figure><img src="inside.jpg" alt="Inside the car: Arduino, shield, batteries, motors"><figcaption class="cap">Inside: Arduino, shield, batteries, motors</figcaption></figure>
+ <figure><img src="sensor.jpg" alt="Ultrasonic sensor on the servo"><figcaption class="cap">The head: sensor on a servo</figcaption></figure>
+</div>
+
+<h2>Goals</h2>
+<ul>
+<li>A car that drives on its own and doesn't hit walls.</li>
+<li>Write the program that reads the sensor and decides where to drive.</li>
+<li>Design and 3D-print my own body instead of using a kit.</li>
+<li>About 14 hours of lab time, using parts I already had.</li>
+</ul>
+
+<h2 id="how">How it works</h2>
+<ol>
+<li><b>Measuring distance.</b> The sensor sends a short sound and waits for the echo. For 1 cm there and back, sound needs about 58 microseconds, so distance (cm) = echo time / 58. If no echo comes back, the code treats it as "nothing in front".</li>
+<li><b>Deciding.</b> If the way is clear (more than 25 cm), drive forward. If not, stop, look left and right, and turn to the side with more space. If both sides are blocked, the code backs up and turns around. This never happened in my tests, so I haven't seen that part work yet.</li>
+<li><b>Forward and backward.</b> The motor shield can send the current through a motor one way or the other way, so the wheel turns forward or backward.</li>
+<li><b>Speed.</b> The speed in the code is a number from 0 to 255. The shield switches the motor on and off very fast. I use 180, so the motor is on about 70% of the time.</li>
+<li><b>Braking.</b> To stop, the code brakes the motors instead of just turning them off, so the wheels stop right away instead of rolling.</li>
+<li><b>Power.</b> I was worried the Arduino wouldn't get enough voltage when the motors start, so I planned a separate battery for it. In my tests this never happened, so I kept one pack of 4 AA batteries for the whole car.</li>
+</ol>
+
+<h2 id="wiring">Wiring</h2>
+<div class="diagram">
+<svg viewBox="0 50 720 270" font-family="system-ui,Segoe UI,sans-serif" font-size="14">
+ <style>.b{fill:#fff;stroke:#16201a;stroke-width:1.5}.m{fill:#fff;stroke:#1f8a4c;stroke-width:2}.t{fill:#16201a}.s{fill:#5a665f;font-size:12px}.w{stroke:#1f8a4c;stroke-width:2;fill:none}</style>
+ <rect class="m" x="250" y="60" width="220" height="200" rx="10"/>
+ <text class="t" x="360" y="92" text-anchor="middle" font-weight="700">Arduino Uno</text>
+ <text class="s" x="360" y="111" text-anchor="middle">+ L293D motor shield</text>
+ <text class="t" x="262" y="150">M2</text><text class="t" x="262" y="200">M1</text><text class="t" x="262" y="245">EXT_PWR</text>
+ <text class="t" x="458" y="150" text-anchor="end">SERVO_1 (pin 10)</text><text class="t" x="458" y="200" text-anchor="end">A0 / A1, 5V, GND</text>
+ <rect class="b" x="20" y="125" width="150" height="38" rx="8"/><text class="t" x="95" y="149" text-anchor="middle">Left motor</text>
+ <rect class="b" x="20" y="176" width="150" height="38" rx="8"/><text class="t" x="95" y="200" text-anchor="middle">Right motor</text>
+ <rect class="b" x="20" y="262" width="150" height="46" rx="8"/><text class="t" x="95" y="282" text-anchor="middle">4 AA, 6 V</text><text class="s" x="95" y="299" text-anchor="middle">powers everything</text>
+ <rect class="b" x="550" y="125" width="150" height="38" rx="8"/><text class="t" x="625" y="149" text-anchor="middle">SG90 servo</text>
+ <rect class="b" x="550" y="176" width="150" height="46" rx="8"/><text class="t" x="625" y="196" text-anchor="middle">HC-SR04</text><text class="s" x="625" y="213" text-anchor="middle">Trig A0, Echo A1</text>
+ <path class="w" d="M170 144H250M170 195H250M470 144H550M470 196H550"/>
+ <path class="w" d="M170 285H205M245 285H330V260"/>
+ <rect class="b" x="205" y="272" width="40" height="26" rx="5"/><text class="s" x="225" y="290" text-anchor="middle">SW</text>
+</svg></div>
+<table>
+<tr><th>From</th><th>To</th></tr>
+<tr><td>Left motor</td><td>Shield M2</td></tr>
+<tr><td>Right motor</td><td>Shield M1 (it spun backwards, so I flipped it in the code)</td></tr>
+<tr><td>4 AA batteries</td><td>Shield EXT_PWR through the on/off switch. PWR jumper is on, so it also powers the Arduino</td></tr>
+<tr><td>SG90 servo</td><td>Shield SERVO_1 (pin 10)</td></tr>
+<tr><td>HC-SR04 sensor</td><td>VCC to 5V, GND to GND, Trig to A0, Echo to A1</td></tr>
+</table>
+
+<h2>Parts</h2>
+<table>
+<tr><th>Part</th><th>What it does</th></tr>
+<tr><td>Arduino Uno</td><td>The "brain": reads the sensor and decides where to go</td></tr>
+<tr><td>L293D Motor Shield</td><td>Runs the two motors</td></tr>
+<tr><td>2 TT gear motors, 67 mm wheels</td><td>Drive the back wheels</td></tr>
+<tr><td>HC-SR04 ultrasonic sensor</td><td>Measures distance, about 2 to 400 cm</td></tr>
+<tr><td>SG90 micro servo</td><td>Turns the sensor left and right</td></tr>
+<tr><td>4 AA pack + round switch</td><td>Power for the whole car</td></tr>
+<tr><td>3D-printed parts</td><td>Box, lid, nose with servo tower, front wheel, shaft extenders</td></tr>
+</table>
+
+<h2 id="build">3D-printed body</h2>
+<p>I designed every part in OpenSCAD from my own measurements and printed it on my Elegoo Centauri Carbon 2.</p>
+<ul>
+<li><b>Box:</b> holds the motors, batteries and Arduino.</li>
+<li><b>Lid:</b> with a round hole for the on/off switch.</li>
+<li><b>Nose:</b> holds the front wheel and a round tower for the servo, with a tunnel for the wires.</li>
+<li><b>Front wheel:</b> a printed wheel that swivels, with printed balls inside.</li>
+<li><b>Shaft extenders:</b> make the motor shafts long enough to reach the wheels.</li>
+</ul>
+<div class="grid fit">
+ <figure><img src="model.png" alt="3D model of the car"><figcaption class="cap">The OpenSCAD model</figcaption></figure>
+ <figure><img src="car_side.png" alt="Side view of the 3D model"><figcaption class="cap">Side view</figcaption></figure>
+ <figure><img src="shaft_extender.png" alt="Shaft extender model"><figcaption class="cap">Shaft extender</figcaption></figure>
+</div>
+
+<h2>Problems and how I fixed them</h2>
+<p><b>Programming</b> (there were a lot):</p>
+<ul>
+<li>The right wheel spun backwards and the motors were swapped. I fixed both in the code instead of rewiring.</li>
+<li>The servo jammed at 180 degrees, so I used 175 and 5 instead of 180 and 0.</li>
+<li>The servo jumped when the car turned on. I fixed it by setting the angle before attaching the servo.</li>
+<li>The car started driving right away, so I added a 3 second pause at the start.</li>
+<li>For a long time the wheels didn't turn at all. It was the PWR jumper and the switch.</li>
+<li>I tried different speeds, stop distances and turn times until it worked well.</li>
+</ul>
+<p><b>3D printing:</b></p>
+<ul>
+<li>The motor shafts were too short, so I printed shaft extenders.</li>
+<li>The front wheel came out 5 mm taller than planned, so I made a pocket under the nose instead of reprinting the box.</li>
+<li>The mounting pins were too thick for the printed holes, so I printed thinner ones.</li>
+</ul>
+
+<h2>Still not solved</h2>
+<p><b>Blind spots.</b> The sensor only looks straight ahead. It doesn't see things lower or higher than it, or at the sides. So sometimes the side of the car catches something like a chair leg, and the car keeps trying to drive straight and gets stuck. Also, if a wall is at an angle, the sound can bounce away and the car sees it too late.</p>
+<p>An idea to fix it: in the code, notice when the wheels are turning but the distance in front isn't changing. That means the car is stuck, so it should back up and turn.</p>
+
+<h2>Testing and results</h2>
+<ul>
+<li>A separate test program checked each part through the Serial Monitor: sensor readings, servo, each motor.</li>
+<li>Floor test: the car drives on its own, stops before most obstacles, looks around and turns to the free side. Sometimes it still bumps into things, mostly at an angle or with its side.</li>
+</ul>
+
+<h2>What I learned</h2>
+<ul>
+<li>Programming! This was my favorite part and I learned the most: reading a sensor, moving a servo and motors, and making decisions in a loop.</li>
+<li>Wiring electronics, which I had never done before.</li>
+<li>Printed parts come out different from the model, so measure and print small test pieces first.</li>
+<li>Test every part on its own before running the whole program.</li>
+</ul>
+
+<h2 id="files">Report and code</h2>
+<div class="box"><span>Final Project Report (slides)</span><a class="btn" href="https://docs.google.com/presentation/d/1XFMUfq5fu1CEkqJtnUoI2Ibp72FsekbW/edit?usp=sharing" target="_blank">Open the report</a></div>
+<details class="box" style="display:block"><summary style="cursor:pointer;font-weight:600">Arduino code for the car (click to show)</summary><pre style="overflow-x:auto;font-size:13px;line-height:1.45;margin:12px 0 0">#include &lt;AFMotor.h&gt;
+#include &lt;Servo.h&gt;
+
+AF_DCMotor leftMotor(2);   // left wheel on M2
+AF_DCMotor rightMotor(1);  // right wheel on M1
+Servo head;
+
+int trigPin = A0;
+int echoPin = A1;
+
+int driveSpeed = 180;
+int turnSpeed = 200;
+int stopDistance = 25;   // cm
+int clearDistance = 35;  // cm
+int turnTime = 400;      // about 90 degrees
+int backTime = 400;
+
+bool motorsOn = true;    // false = test on the desk
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  head.write(90);   // set angle first, or the servo jumps
+  head.attach(10);
+  delay(3000);      // time to put the car down
+}
+
+void loop() {
+  int distance = getDistance();
+
+  if (distance &gt; stopDistance) {
+    forward();
+    delay(30);
+  } else {
+    avoid();
+  }
+}
+
+int getDistance() {
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+
+  long duration = pulseIn(echoPin, HIGH, 30000);
+  if (duration == 0) return 999;   // no echo, nothing in front
+  return duration / 58;
+}
+
+int lookAt(int angle) {
+  head.write(angle);
+  delay(350);
+  return getDistance();
+}
+
+void avoid() {
+  stopCar();
+  delay(150);
+
+  int left = lookAt(175);
+  int right = lookAt(5);
+  head.write(90);
+  delay(250);
+
+  Serial.print(&quot;left: &quot;);
+  Serial.print(left);
+  Serial.print(&quot;  right: &quot;);
+  Serial.println(right);
+
+  if (left &lt; clearDistance &amp;&amp; right &lt; clearDistance) {
+    // dead end: back up and turn around
+    backward();
+    delay(backTime);
+    stopCar();
+    delay(100);
+    if (left &gt; right) turnLeft();
+    else turnRight();
+    delay(turnTime * 2);
+  } else if (left &gt; right) {
+    turnLeft();
+    delay(turnTime);
+  } else {
+    turnRight();
+    delay(turnTime);
+  }
+
+  stopCar();
+  delay(100);
+}
+
+// the right motor is wired backwards,
+// so it uses BACKWARD to go forward
+
+void setSpeeds(int speed) {
+  if (!motorsOn) speed = 0;
+  leftMotor.setSpeed(speed);
+  rightMotor.setSpeed(speed);
+}
+
+void forward() {
+  setSpeeds(driveSpeed);
+  leftMotor.run(FORWARD);
+  rightMotor.run(BACKWARD);
+}
+
+void backward() {
+  setSpeeds(driveSpeed);
+  leftMotor.run(BACKWARD);
+  rightMotor.run(FORWARD);
+}
+
+void turnLeft() {
+  setSpeeds(turnSpeed);
+  leftMotor.run(BACKWARD);
+  rightMotor.run(BACKWARD);
+}
+
+void turnRight() {
+  setSpeeds(turnSpeed);
+  leftMotor.run(FORWARD);
+  rightMotor.run(FORWARD);
+}
+
+void stopCar() {
+  leftMotor.setSpeed(255);
+  rightMotor.setSpeed(255);
+  leftMotor.run(RELEASE);   // brake
+  rightMotor.run(RELEASE);
+}
+</pre></details>
+</main>
+
+<footer><div class="wrap">Eldar Blazh, 2026. I used an AI assistant (Claude) as a tutor for programming and debugging, as allowed by the instructor.</div></footer>
+</body>
+</html>
